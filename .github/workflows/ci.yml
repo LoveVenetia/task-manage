@@ -1,8 +1,10 @@
-name: CI
+name: CI/CD
 
 on:
   push:
     branches: [main]
+    # Release tags (v1.0.0 etc.) run the full pipeline and then deploy
+    tags: ['v*']
   pull_request:
     branches: [main]
 
@@ -100,3 +102,23 @@ jobs:
       - name: npm outdated
         if: always()
         run: npm outdated || true
+
+  # CD: deploy to Render, only for release tags and only if every check passed
+  deploy:
+    name: Deploy to Render
+    needs: [build-and-test, docker-build, dependency-audit]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      # Render deploy hooks are secret URLs stored as repository secrets.
+      # ref= deploys exactly the tagged commit.
+      - name: Deploy backend
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error -X POST "${DEPLOY_HOOK}&ref=${GITHUB_SHA}"
+
+      - name: Deploy frontend
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error -X POST "${DEPLOY_HOOK}&ref=${GITHUB_SHA}"
