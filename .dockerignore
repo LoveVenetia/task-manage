@@ -1,0 +1,17 @@
+# Build context is the repo root (so the shared package-lock.json and .npmrc
+# are available). Keep dependencies, build output and secrets out of it.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+
+**/.env
+**/.env.*
+!**/.env.example
+
+.git
+.github
+.vscode
+**/*.md
+**/*.log
+docker-compose*.yml
