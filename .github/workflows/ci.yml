@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel an older run of the same branch/PR when a new commit is pushed
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Lint, test and build each workspace in parallel
+  build-and-test:
+    name: ${{ matrix.workspace }} - lint, test, build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace: [backend, frontend]
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # The only lockfile is in the root (npm workspaces), so install from there
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint:${{ matrix.workspace }}
+
+      - name: Test
+        run: npm run test:${{ matrix.workspace }}
+
+      - name: Build
+        run: npm run build:${{ matrix.workspace }}
+
+  # Check dependencies for known vulnerabilities and outdated packages
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Fails the job on high or critical vulnerabilities (covers both workspaces)
+      - name: npm audit
+        run: npm audit --audit-level=high
+
+      # Informational only: npm outdated exits non-zero whenever anything is outdated
+      - name: npm outdated
+        if: always()
+        run: npm outdated || true
