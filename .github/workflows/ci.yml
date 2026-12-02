@@ -47,6 +47,33 @@ jobs:
       - name: Build
         run: npm run build:${{ matrix.workspace }}
 
+  # Build the production Docker images (not pushed, verifies the Dockerfiles)
+  docker-build:
+    name: ${{ matrix.service }} - Docker image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Repo root is the build context, as npm workspaces keep the lockfile there
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.service }}/Dockerfile
+          push: false
+          tags: task-manager-${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
   # Check dependencies for known vulnerabilities and outdated packages
   dependency-audit:
     name: Dependency audit
