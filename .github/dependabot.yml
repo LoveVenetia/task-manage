@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # npm dependencies for both workspaces (single root lockfile)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Same idea as min-release-age=5 in .npmrc: skip versions younger than 5 days
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    groups:
+      # Bundle minor/patch updates into one PR to keep the noise down
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Versions of the actions used in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
